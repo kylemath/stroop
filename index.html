@@ -1,0 +1,266 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stroop Test Stimulus Sheets</title>
+<style>
+  :root {
+    --red: #d71920;
+    --blue: #1769c2;
+    --green: #168344;
+    --brown: #86552e;
+    --purple: #8039a6;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 24px;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #222;
+    background: #f1f3f5;
+  }
+
+  h1 { margin-top: 0; }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  button, select, input {
+    font: inherit;
+    padding: 9px 12px;
+  }
+
+  button { cursor: pointer; }
+
+  .sheet {
+    background: white;
+    max-width: 850px;
+    margin: 0 auto 24px;
+    padding: 32px 40px;
+    box-shadow: 0 2px 12px #0001;
+    break-after: page;
+  }
+
+  .sheet h2 {
+    font-size: 18px;
+    text-align: center;
+    margin: 0 0 8px;
+  }
+
+  .instructions {
+    text-align: center;
+    font-size: 13px;
+    margin-bottom: 24px;
+  }
+
+  .stimuli {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    column-gap: 12px;
+    row-gap: 18px;
+    text-align: center;
+  }
+
+  .stimulus {
+    font-size: 23px;
+    font-weight: 700;
+    font-family: Arial, Helvetica, sans-serif;
+    white-space: nowrap;
+  }
+
+  .footer {
+    margin-top: 28px;
+    text-align: center;
+    font-size: 11px;
+    color: #555;
+  }
+
+  #timer {
+    font-size: 22px;
+    font-weight: bold;
+    min-width: 100px;
+  }
+
+  @media print {
+    body { padding: 0; background: white; }
+    .controls, .intro { display: none !important; }
+    .sheet {
+      max-width: none;
+      margin: 0;
+      padding: 12mm;
+      box-shadow: none;
+      min-height: 270mm;
+    }
+    .stimulus { font-size: 20pt; }
+    .stimuli { row-gap: 7mm; }
+    @page { size: A4 portrait; margin: 8mm; }
+  }
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>Stroop Stimulus Sheets</h1>
+  <p>
+    Each sheet contains 100 stimuli. Ask participants to respond aloud
+    from left to right, top to bottom, as quickly and accurately as possible.
+  </p>
+</div>
+
+<div class="controls">
+  <label>
+    Condition:
+    <select id="condition">
+      <option value="congruent">Congruent</option>
+      <option value="incongruent">Incongruent</option>
+      <option value="neutral">Neutral (XXXX)</option>
+    </select>
+  </label>
+
+  <label>
+    Number of stimuli:
+    <select id="count">
+      <option value="100">100 (full sheet)</option>
+      <option value="50">50</option>
+      <option value="25">25</option>
+    </select>
+  </label>
+
+  <button onclick="generateSheet()">Generate / Randomize</button>
+  <button onclick="window.print()">Print sheet</button>
+  <button onclick="startTimer()">Start timer</button>
+  <button onclick="stopTimer()">Stop timer</button>
+  <span id="timer">0.00 s</span>
+</div>
+
+<section class="sheet">
+  <h2 id="sheetTitle">Congruent Condition</h2>
+  <div class="instructions" id="sheetInstructions">
+    Say the WORD aloud. Work across each row, from left to right.
+  </div>
+  <div class="stimuli" id="stimuli"></div>
+  <div class="footer">
+    Participant ID: __________________ &nbsp;&nbsp;
+    Date: ______________ &nbsp;&nbsp;
+    Errors: ______
+  </div>
+</section>
+
+<script>
+const colors = [
+  { word: "RED",    name: "red",    hex: "#d71920" },
+  { word: "BLUE",   name: "blue",   hex: "#1769c2" },
+  { word: "GREEN",  name: "green",  hex: "#168344" },
+  { word: "BROWN",  name: "brown",  hex: "#86552e" },
+  { word: "PURPLE", name: "purple", hex: "#8039a6" }
+];
+
+let startTime = null;
+let timerInterval = null;
+
+function shuffle(array) {
+  const a = [...array];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Balanced ink colors and word identities across the sheet.
+function makeBalancedSequence(count, condition) {
+  const items = [];
+  const base = [];
+
+  while (base.length < count) {
+    base.push(...shuffle(colors));
+  }
+
+  for (let i = 0; i < count; i++) {
+    const wordColor = base[i % base.length];
+    let inkColor = wordColor;
+
+    if (condition === "incongruent") {
+      const alternatives = colors.filter(c => c.name !== wordColor.name);
+      inkColor = alternatives[Math.floor(Math.random() * alternatives.length)];
+    }
+
+    if (condition === "neutral") {
+      items.push({ text: "XXXX", hex: wordColor.hex });
+    } else {
+      items.push({
+        text: wordColor.word,
+        hex: inkColor.hex
+      });
+    }
+  }
+
+  return shuffle(items);
+}
+
+function generateSheet() {
+  const condition = document.getElementById("condition").value;
+  const count = Number(document.getElementById("count").value);
+  const grid = document.getElementById("stimuli");
+
+  const titles = {
+    congruent: "Congruent Condition",
+    incongruent: "Incongruent Condition",
+    neutral: "Neutral Color-Naming Control"
+  };
+
+  const instructions = {
+    congruent: "Say the WORD aloud. Work across each row, from left to right.",
+    incongruent: "Say the INK COLOR aloud, ignoring the word. Work left to right.",
+    neutral: "Say the INK COLOR aloud. Ignore the Xs and work left to right."
+  };
+
+  document.getElementById("sheetTitle").textContent = titles[condition];
+  document.getElementById("sheetInstructions").textContent =
+    instructions[condition];
+
+  grid.replaceChildren();
+
+  const items = makeBalancedSequence(count, condition);
+
+  items.forEach(item => {
+    const el = document.createElement("div");
+    el.className = "stimulus";
+    el.textContent = item.text;
+    el.style.color = item.hex;
+    grid.appendChild(el);
+  });
+}
+
+function startTimer() {
+  stopTimer();
+  startTime = performance.now();
+  timerInterval = setInterval(() => {
+    document.getElementById("timer").textContent =
+      ((performance.now() - startTime) / 1000).toFixed(2) + " s";
+  }, 20);
+}
+
+function stopTimer() {
+  if (timerInterval !== null) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  if (startTime !== null) {
+    document.getElementById("timer").textContent =
+      ((performance.now() - startTime) / 1000).toFixed(2) + " s";
+  }
+}
+
+generateSheet();
+</script>
+</body>
+</html>

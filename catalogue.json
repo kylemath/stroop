@@ -1,0 +1,11 @@
+{
+  "id": "stroop",
+  "title": "Stroop Test Stimulus Sheets",
+  "oneLiner": "Printable Stroop test stimulus sheet generator with timer, p5.js reaction-time starter, and Hedge et al. (2018) reliability reanalysis.",
+  "demoUrl": "https://kylemath.github.io/stroop/",
+  "screenshot": "https://raw.githubusercontent.com/kylemath/stroop/main/screenshot.png",
+  "kind": "project",
+  "categories": ["psychology", "stroop", "cognitive-science", "teaching", "webapp"],
+  "tags": ["psychology", "stroop", "cognitive-science", "teaching", "webapp"],
+  "status": "published"
+}
